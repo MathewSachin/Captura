@@ -3,7 +3,7 @@ System Requirements for the app to run.
 
 ## Operating System
 Windows 10 is recommended.  
-Atleast Windows 7 is required.  
+At least Windows 7 is required.  
 If you are on Window 7, make sure *Aero* is enabled.
 
 Screen recording is more efficient on Windows 8 and above as compared to Windows 7.

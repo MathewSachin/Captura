@@ -4,7 +4,7 @@
 
 ### Resharper
 Kudos to Jetbrains for providing open-source license for [Resharper Ultimate](https://www.jetbrains.com/resharper/).
-Resharper makes development much intutive and easier. You should really check it out.
+Resharper makes development much intuitive and easier. You should really check it out.
 If you become a regular contributor to Captura, you may request for the Resharper license.
 
 ### Crowdin

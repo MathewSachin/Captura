@@ -13,7 +13,7 @@
 `Screna` and `Captura.Core` projects contain the bulk of the code and are depended on by both UI and Console projects.
 
 ## Windows
-`Captura.Windows` conatins code that is completely specific to the Windows OS.
+`Captura.Windows` contains code that is completely specific to the Windows OS.
 
 ## Console
 `Captura.Console` builds the console application.

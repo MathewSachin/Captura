@@ -21,7 +21,7 @@ For reference, Captura can capture 1920x1080 screen at 40fps on my system withou
 This happens when Captura drops frames when your system can't keep with the specified frame rate. Try using a lower value of framerate, faster codec or smaller region.
 
 ## Why does Captura run out of resources (high memory/CPU/disk usage) during recording?
-Atleast 2 GHz CPU and 4 GB RAM are recommended.
+At least 2 GHz CPU and 4 GB RAM are recommended.
 
 This may happen if frames are not being captured as fast as the framerate set. Try a lower value of framerate, faster codec or smaller region. Also, try terminating unnecessary applications running in background using Task Manager. We admit that the technology employed in Captura is not fast.
 
