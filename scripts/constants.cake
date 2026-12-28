@@ -6,7 +6,12 @@ readonly var chocoFolder = Directory("choco");
 
 readonly var slnPath = sourceFolder + File("Captura.sln");
 
-readonly var PortablePath = tempFolder + File("Captura-Portable.zip");
-readonly var SetupPath = tempFolder + File("Captura-Setup.exe");
+// AnyCPU or ARM64
+readonly var platform = Argument("platform", "AnyCPU");
+readonly var isArm64 = platform == "ARM64";
+readonly var artifactSuffix = isArm64 ? "-ARM64" : "";
+
+readonly var PortablePath = tempFolder + File($"Captura-Portable{artifactSuffix}.zip");
+readonly var SetupPath = tempFolder + File($"Captura-Setup{artifactSuffix}.exe");
 
 const string Release = "Release";
