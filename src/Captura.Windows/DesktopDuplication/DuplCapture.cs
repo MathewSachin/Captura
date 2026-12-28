@@ -13,7 +13,8 @@ namespace Captura.Windows.DesktopDuplication
         Device _device;
         OutputDuplication _deskDupl;
         FrameGrabber _frameGrabber;
-        Texture2D _bkpTexture;
+        // Same shared texture, seen from the duplication device and from the editor device
+        Texture2D _sharedTexture, _bkpTexture;
         readonly int _width, _height;
 
         readonly object _syncLock = new object();
@@ -42,6 +43,7 @@ namespace Captura.Windows.DesktopDuplication
                 _deskDupl?.Dispose();
 
                 _bkpTexture?.Dispose();
+                _sharedTexture?.Dispose();
 
                 _device.Dispose();
                 _device = null;
@@ -90,8 +92,12 @@ namespace Captura.Windows.DesktopDuplication
                     desc.Width = _width;
                     desc.Height = _height;
 
-                    // _device is being used by Desktop Duplication
-                    _bkpTexture = new Texture2D(Texture.Device, desc);
+                    desc.OptionFlags = ResourceOptionFlags.Shared;
+
+                    _sharedTexture = new Texture2D(_device, desc);
+
+                    using var resource = _sharedTexture.QueryInterface<SharpDX.DXGI.Resource>();
+                    _bkpTexture = Texture.Device.OpenSharedResource<Texture2D>(resource.SharedHandle);
                 }
 
                 var acquireResult = _frameGrabber.Grab();
@@ -117,16 +123,18 @@ namespace Captura.Windows.DesktopDuplication
                 using (acquireResult.DesktopResource)
                 using (var tempTexture = acquireResult.DesktopResource.QueryInterface<Texture2D>())
                 {
-                    DxMousePointer?.Update(tempTexture, acquireResult.FrameInfo, _deskDupl);
+                    // Resources can't be used across devices, so go through the shared texture
+                    _device.ImmediateContext.CopyResource(tempTexture, _sharedTexture);
+                    _device.ImmediateContext.Flush();
 
-                    Texture.Device.ImmediateContext.CopySubresourceRegion(tempTexture,
+                    DxMousePointer?.Update(_bkpTexture, acquireResult.FrameInfo, _deskDupl);
+
+                    Texture.Device.ImmediateContext.CopySubresourceRegion(_bkpTexture,
                         0,
                         new ResourceRegion(0, 0, 0, _width, _height, 1),
                         Texture,
                         0,
                         TargetPosition.X, TargetPosition.Y);
-
-                    _device.ImmediateContext.CopyResource(tempTexture, _bkpTexture);
                 }
 
                 _frameGrabber.Release();
