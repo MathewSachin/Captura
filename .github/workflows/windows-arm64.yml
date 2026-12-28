@@ -1,0 +1,106 @@
+# Native Windows ARM64 counterpart of appveyor.yml, which has no ARM64 machines.
+name: Windows ARM64
+
+on:
+  push:
+    branches-ignore:
+      - l10n_master # Crowdin
+      - gh-pages # Website
+    tags:
+      - 'v*'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.configuration }})
+    runs-on: windows-11-arm
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Release]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install Cake
+        run: dotnet tool install -g Cake.Tool --version 0.32.1
+
+      - name: Install Inno Setup
+        run: |
+          $inno = "${env:ProgramFiles(x86)}\Inno Setup 6"
+
+          if (-not (Test-Path "$inno\ISCC.exe"))
+          {
+            choco install innosetup -y --no-progress
+          }
+
+          $inno >> $env:GITHUB_PATH
+
+      # Build, test and package using Cake
+      - name: Run Cake
+        env:
+          # Cake 0.32.1 targets .NET Core 2.1, which doesn't exist for Windows ARM64
+          DOTNET_ROLL_FORWARD: LatestMajor
+          # Used in build.cake
+          imgur_client_id: ${{ secrets.imgur_client_id }}
+          yt_client_id: ${{ secrets.yt_client_id }}
+          yt_client_secret: ${{ secrets.yt_client_secret }}
+        run: |
+          # Secrets which are not set come through as empty, don't embed those
+          foreach ($key in 'imgur_client_id', 'yt_client_id', 'yt_client_secret')
+          {
+            if (-not [Environment]::GetEnvironmentVariable($key))
+            {
+              Remove-Item "env:$key" -ErrorAction Ignore
+            }
+          }
+
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "v0.0.$env:GITHUB_RUN_NUMBER" }
+
+          dotnet-cake --target=CI --configuration=${{ matrix.configuration }} --platform=ARM64 --build_version=$version
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Captura-ARM64-${{ matrix.configuration }}
+          path: |
+            temp/Captura-Portable-ARM64.zip
+            temp/Captura-Setup-ARM64.exe
+          if-no-files-found: error
+
+  release:
+    name: Release
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Captura-ARM64-Release
+
+      # AppVeyor deploys to the same release, whichever finishes first creates it
+      - name: Upload to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          args=(--verify-tag --title "Captura $TAG" --notes "[Changelog](https://github.com/MathewSachin/Captura/tree/master/docs/Changelogs)")
+
+          if [[ "$TAG" == *-* ]]; then
+            args+=(--prerelease)
+          fi
+
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" "${args[@]}" || true
+          gh release upload "$TAG" Captura-Portable-ARM64.zip Captura-Setup-ARM64.exe --clobber

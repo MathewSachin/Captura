@@ -72,6 +72,7 @@ deploy:
     description: "[Changelog](https://github.com/MathewSachin/Captura/tree/master/docs/Changelogs)"
     auth_token: $(git_key)
     artifact: Portable, Setup
+    force_update: true # Release may already be created by the ARM64 workflow
     on:
       configuration: Release
       appveyor_repo_tag: true
