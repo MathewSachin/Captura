@@ -19,9 +19,6 @@ namespace Captura.Video
             _platformServices = PlatformServices;
             _margin = Margin;
 
-            this.Width = Width;
-            this.Height = Height;
-
             _regionAroundMouse = new Rectangle(0, 0, Width, Height);
 
             PointTransform = P => new Point(P.X - _regionAroundMouse.X, P.Y - _regionAroundMouse.Y);            
@@ -29,6 +26,10 @@ namespace Captura.Video
             _regionProvider = PlatformServices.GetRegionProvider(_regionAroundMouse,
                 IncludeCursor,
                 () => _regionAroundMouse.Location);
+
+            // Region provider makes these even
+            this.Width = _regionProvider.Width;
+            this.Height = _regionProvider.Height;
         }
 
         public int Height { get; }

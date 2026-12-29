@@ -6,6 +6,7 @@ namespace Captura.Video
     public class CustomImageOverlay : ImageOverlay
     {
         IBitmapImage _bmp;
+        bool _loadFailed;
         readonly CustomImageOverlaySettings _settings;
 
         public CustomImageOverlay(CustomImageOverlaySettings ImageOverlaySettings)
@@ -17,6 +18,9 @@ namespace Captura.Video
         public override void Draw(IEditableFrame Editor, Func<Point, Point> PointTransform = null)
         {
             var img = GetImage(Editor);
+
+            if (img == null)
+                return;
 
             var size = new Size(img.Width, img.Height);
 
@@ -64,7 +68,20 @@ namespace Captura.Video
 
         IBitmapImage GetImage(IEditableFrame Editor)
         {
-            return _bmp ??= Editor.LoadBitmap(_settings.Source);
+            if (_bmp == null && !_loadFailed)
+            {
+                try
+                {
+                    _bmp = Editor.LoadBitmap(_settings.Source);
+                }
+                catch
+                {
+                    // Ignore Errors like Image not found, Invalid Image
+                    _loadFailed = true;
+                }
+            }
+
+            return _bmp;
         }
     }
 }
