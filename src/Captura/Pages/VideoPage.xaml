@@ -130,6 +130,7 @@
                        Margin="0,2,10,2"/>
 
                 <xctk:IntegerUpDown Value="{Binding Settings.PreStartCountdown, Mode=TwoWay}"
+                                    Minimum="0"
                                     Grid.Column="1"
                                     Margin="0,2"/>
 
@@ -139,6 +140,7 @@
                        Grid.Row="1"/>
 
                 <xctk:IntegerUpDown Value="{Binding Settings.Duration, Mode=TwoWay}"
+                                    Minimum="0"
                                     Grid.Row="1"
                                     Grid.Column="1"
                                     Margin="0,2"
@@ -199,6 +201,7 @@
                        Margin="0,2,10,2"/>
 
                 <xctk:IntegerUpDown Value="{Binding Settings.Video.ReplayDuration, Mode=TwoWay}"
+                                    Minimum="1"
                                     Margin="0,2"/>
             </DockPanel>
 
