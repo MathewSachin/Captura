@@ -1,4 +1,5 @@
 ﻿using Captura.Audio;
+using SharpDX;
 using SharpDX.MediaFoundation;
 using System;
 using System.Runtime.InteropServices;
@@ -45,7 +46,15 @@ namespace Captura.Windows.MediaFoundation
 
         public void Dispose()
         {
-            _writer.Finalize();
+            const int noSamplesProcessedHResult = unchecked((int) 0xC00D4A44);
+
+            try
+            {
+                _writer.Finalize();
+            }
+            // This error happens if no audio was received
+            catch (SharpDXException e) when (e.HResult == noSamplesProcessedHResult) { }
+
             _writer.Dispose();
         }
 
@@ -56,6 +65,9 @@ namespace Captura.Windows.MediaFoundation
 
         public void Write(byte[] Data, int Offset, int Count)
         {
+            if (Count == 0)
+                return;
+
             using (var buffer = MediaFactory.CreateMemoryBuffer(Count))
             {
                 var data = buffer.Lock(out _, out _);
