@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Captura.Audio;
@@ -85,6 +86,21 @@ namespace Captura.ViewModels
 
             if (Bmp != null)
             {
+                // Editor needs to open the same file that is saved to disk
+                if (FileName == null && AvailableImageWriters.Any(M => M.Active && M is EditorWriter))
+                {
+                    try
+                    {
+                        FileName = _settings.GetFileName(_settings.ScreenShots.ImageFormat.ToString().ToLower());
+                    }
+                    catch (Exception e)
+                    {
+                        ServiceProvider.MessageProvider.ShowException(e, _loc.NotSaved);
+
+                        return;
+                    }
+                }
+
                 var allTasks = AvailableImageWriters
                     .Where(M => M.Active)
                     .Select(M => M.Save(Bmp, _settings.ScreenShots.ImageFormat, FileName));
