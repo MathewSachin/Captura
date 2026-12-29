@@ -1,6 +1,11 @@
 ; Override version before compiling
 ;#define MyAppVersion "6.0.0"
 
+; "-ARM64" for ARM64 builds
+#ifndef ArtifactSuffix
+#define ArtifactSuffix ""
+#endif
+
 #define MyAppName "Captura"
 #define MyAppPublisher "Mathew Sachin"
 #define MyAppURL "https://MathewSachin.github.io/Captura"
@@ -17,7 +22,11 @@ AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
 DefaultDirName={pf}\{#MyAppName}
 DisableProgramGroupPage=yes
-OutputBaseFilename=Captura-Setup
+OutputBaseFilename=Captura-Setup{#ArtifactSuffix}
+#if ArtifactSuffix == "-ARM64"
+ArchitecturesAllowed=arm64
+ArchitecturesInstallIn64BitMode=arm64
+#endif
 Compression=lzma
 SolidCompression=yes
 SetupIconFile=src/Captura/Images/Captura.ico

@@ -66,6 +66,42 @@ void PackPortable()
     DeleteDirectory(settingsDir, dirDeleteSettings);
     DeleteDirectory(codecsDir, dirDeleteSettings);
 }
+
+// Cake can't locate the ARM64 MSBuild by itself
+FilePath FindArm64MSBuild()
+{
+    var programFiles = EnvironmentVariable("ProgramFiles(x86)");
+    var vsWherePath = $"{programFiles}/Microsoft Visual Studio/Installer/vswhere.exe";
+
+    StartProcess(vsWherePath, new ProcessSettings
+    {
+        Arguments = @"-latest -products * -find MSBuild\**\Bin\arm64\MSBuild.exe",
+        RedirectStandardOutput = true
+    }, out var output);
+
+    return output.FirstOrDefault() ?? throw new Exception("ARM64 MSBuild not found");
+}
+
+void RunTests()
+{
+    if (isArm64)
+    {
+        // xunit.runner.console can't load ARM64 assemblies
+        DotNetCoreTest(sourceFolder + File("Tests/Tests.csproj"), new DotNetCoreTestSettings
+        {
+            Configuration = configuration,
+            NoBuild = true,
+            ArgumentCustomization = Args => Args.Append($"-p:PlatformTarget={platform}")
+                .Append("--blame-hang-timeout 3m")
+                .Append("--blame-hang-dump-type none")
+                .Append($"-- RunConfiguration.TargetPlatform={platform}")
+        });
+    }
+    else
+    {
+        XUnit2(sourceFolder + File($"Tests/bin/{configuration}/**/Captura.Tests.dll"));
+    }
+}
 #endregion
 
 #region Setup / Teardown
@@ -97,8 +133,17 @@ var buildTask = Task("Build")
         settings.SetConfiguration(configuration)
             .SetVerbosity(Verbosity.Minimal)
             .WithTarget("Rebuild")
-            .WithRestore()
-            .UseToolVersion(MSBuildToolVersion.VS2019);
+            .WithRestore();
+
+        if (isArm64)
+        {
+            settings.WithProperty("PlatformTarget", platform)
+                .ToolPath = FindArm64MSBuild();
+        }
+        else
+        {
+            settings.UseToolVersion(MSBuildToolVersion.VS2019);
+        }
     });
 });
 
@@ -123,16 +168,19 @@ var packSetupTask = Task("Pack-Setup")
     {
         QuietMode = InnoSetupQuietMode.Quiet,
         ArgumentCustomization = Args => Args.Append($"/DMyAppVersion={version}")
+            .Append($"/DArtifactSuffix={artifactSuffix}")
     });
 });
 
+// Chocolatey package uses the AnyCPU Portable build
 var packChocoTask = Task("Pack-Choco")
     .IsDependentOn(packPortableTask)
+    .WithCriteria(!isArm64)
     .Does(() => PackChoco());
 
 var testTask = Task("Test")
     .IsDependentOn(buildTask)
-    .Does(() => XUnit2(sourceFolder + File($"Tests/bin/{configuration}/**/Captura.Tests.dll")));
+    .Does(() => RunTests());
 
 var defaultTask = Task("Default")
     .IsDependentOn(packPortableTask)
