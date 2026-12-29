@@ -258,7 +258,7 @@ namespace Captura.Video
         }
 
         #region Dispose
-        async void Dispose(bool TerminateRecord)
+        void Dispose(bool TerminateRecord)
         {
             if (_disposed)
                 return;
@@ -276,15 +276,13 @@ namespace Captura.Video
 
             try
             {
-                if (_frameWriteTask != null)
-                    await _frameWriteTask;
+                _frameWriteTask?.Wait();
             }
             catch { }
 
             try
             {
-                if (_audioWriteTask != null)
-                    await _audioWriteTask;
+                _audioWriteTask?.Wait();
             }
             catch { }
 
