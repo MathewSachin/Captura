@@ -5,6 +5,7 @@ using Captura.Audio;
 using Captura.Loc;
 using Captura.Models;
 using Captura.Video;
+using Captura.Webcam;
 
 namespace Captura.ViewModels
 {
@@ -152,6 +153,10 @@ namespace Captura.ViewModels
 
                     if (hide)
                         _mainWindow.IsVisible = true;
+                    break;
+
+                case WebcamSourceProvider webcamProvider:
+                    bmp = await webcamProvider.CaptureAsync();
                     break;
 
                 default:
