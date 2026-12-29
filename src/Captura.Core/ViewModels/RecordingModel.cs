@@ -254,7 +254,17 @@ namespace Captura.ViewModels
             if (RecordingParams.VideoSourceKind?.Source is NoVideoItem x)
                 extension = x.Extension;
 
-            CurrentFileName = Settings.GetFileName(extension, FileName);
+            try
+            {
+                CurrentFileName = Settings.GetFileName(extension, FileName);
+            }
+            // Output folder or Filename format may be invalid
+            catch (Exception e)
+            {
+                _messageProvider.ShowException(e, e.Message);
+
+                return false;
+            }
 
             if (Settings.Video.RecorderMode == RecorderMode.Steps)
             {
@@ -295,7 +305,7 @@ namespace Captura.ViewModels
 
             _recorder.ErrorOccurred += OnErrorOccured;
 
-            if (Settings.PreStartCountdown == 0)
+            if (Settings.PreStartCountdown <= 0)
             {
                 InternalStartRecording();
             }
@@ -325,21 +335,35 @@ namespace Captura.ViewModels
         {
             try
             {
-                // Not separate files or not multiple sources
-                if (!Settings.Audio.SeparateFilePerSource || !(Settings.Audio.RecordMicrophone && Settings.Audio.RecordSpeaker))
+                var audioProviders = new[] { AudioProvider };
+
+                if (Settings.Audio.SeparateFilePerSource)
                 {
-                    _recorder = GetAudioRecorder(AudioWriter, AudioProvider);
-                }
-                else
-                {
-                    var audioProviders = new[]
+                    audioProviders = new[]
                     {
                         _audioSource.GetAudioProvider(RecordingParams.Microphone, null),
                         _audioSource.GetAudioProvider(null, RecordingParams.Speaker)
-                    }
+                    };
+                }
+
+                audioProviders = audioProviders
                     .Where(M => M != null)
                     .ToArray();
 
+                if (audioProviders.Length == 0)
+                {
+                    _messageProvider.ShowError("No Audio source is available");
+
+                    return false;
+                }
+
+                // Not separate files or not multiple sources
+                if (audioProviders.Length == 1)
+                {
+                    _recorder = GetAudioRecorder(AudioWriter, audioProviders[0]);
+                }
+                else
+                {
                     var recorders = audioProviders
                         .Select((M, Index) => GetAudioRecorder(AudioWriter, M, GetAudioFileName(Index)))
                         .ToArray();
@@ -353,6 +377,12 @@ namespace Captura.ViewModels
             catch (FFmpegNotFoundException)
             {
                 _ffmpegViewsProvider.ShowUnavailable();
+
+                return false;
+            }
+            catch (Exception e)
+            {
+                _messageProvider.ShowException(e, e.Message);
 
                 return false;
             }

@@ -173,13 +173,27 @@ namespace Captura.Webcam
                 var height = _videoInfoHeader.BmiHeader.Height;
 
                 var stride = width * 4;
-                address += height * stride;
 
-                return BitmapLoader.CreateBitmapBgr32(new Size(width, height), address, -stride);
+                // Image is bottom-up, Direct2D does not support negative stride
+                FlipVertically(_savedArray, height, stride);
+
+                return BitmapLoader.CreateBitmapBgr32(new Size(width, height), address, stride);
             }
             finally
             {
                 handleObj.Free();
+            }
+        }
+
+        static void FlipVertically(byte[] Buffer, int Height, int Stride)
+        {
+            var row = new byte[Stride];
+
+            for (int top = 0, bottom = (Height - 1) * Stride; top < bottom; top += Stride, bottom -= Stride)
+            {
+                Array.Copy(Buffer, top, row, 0, Stride);
+                Array.Copy(Buffer, bottom, Buffer, top, Stride);
+                Array.Copy(row, 0, Buffer, bottom, Stride);
             }
         }
 

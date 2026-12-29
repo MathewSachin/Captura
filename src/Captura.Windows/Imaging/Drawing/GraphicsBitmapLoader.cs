@@ -12,9 +12,10 @@ namespace Captura.Windows.Gdi
 
         public IBitmapImage CreateBitmapBgr32(Size Size, IntPtr MemoryData, int Stride)
         {
-            var bmp = new Bitmap(Size.Width, Size.Height, Stride, PixelFormat.Format32bppRgb, MemoryData);
+            using var bmp = new Bitmap(Size.Width, Size.Height, Stride, PixelFormat.Format32bppRgb, MemoryData);
 
-            return new DrawingImage(bmp);
+            // Copy since MemoryData may be freed before the image is used
+            return new DrawingImage(new Bitmap(bmp));
         }
 
         public IBitmapImage LoadBitmap(string FileName)

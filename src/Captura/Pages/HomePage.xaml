@@ -180,6 +180,8 @@
                        Margin="5,0,3,0"/>
                 <xctk:IntegerUpDown Grid.Column="1"
                                     Value="{Binding MainViewModel.Settings.AroundMouse.Width, Mode=TwoWay, Source={StaticResource ServiceLocator}}"
+                                    Minimum="40"
+                                    Maximum="4096"
                                     IsEnabled="{Binding ViewConditions.IsEnabled.Value, Source={StaticResource ServiceLocator}}"/>
 
                 <Label Content="Height:"
@@ -187,6 +189,8 @@
                        Margin="5,0,3,0"/>
                 <xctk:IntegerUpDown Grid.Column="3"
                                     Value="{Binding MainViewModel.Settings.AroundMouse.Height, Mode=TwoWay, Source={StaticResource ServiceLocator}}"
+                                    Minimum="40"
+                                    Maximum="4096"
                                     IsEnabled="{Binding ViewConditions.IsEnabled.Value, Source={StaticResource ServiceLocator}}"/>
 
                 <Label Content="Margin:"
@@ -194,6 +198,7 @@
                        Margin="5,0,3,0"/>
                 <xctk:IntegerUpDown Grid.Column="5"
                                     Value="{Binding MainViewModel.Settings.AroundMouse.Margin, Mode=TwoWay, Source={StaticResource ServiceLocator}}"
+                                    Minimum="0"
                                     IsEnabled="{Binding ViewConditions.IsEnabled.Value, Source={StaticResource ServiceLocator}}"/>
             </Grid>
         </StackPanel>

@@ -1,4 +1,5 @@
-﻿using Captura.Loc;
+﻿using System.Threading.Tasks;
+using Captura.Loc;
 using Captura.Video;
 using Captura.Windows.Gdi;
 
@@ -37,6 +38,41 @@ namespace Captura.Webcam
 
             try
             {
+                return webcamCapture.Value?.Capture(GraphicsBitmapLoader.Instance);
+            }
+            finally
+            {
+                _webcamModel.ReleaseCapture();
+            }
+        }
+
+        /// <summary>
+        /// Captures an image, waiting for the Webcam to start and adjust its exposure.
+        /// </summary>
+        public async Task<IBitmapImage> CaptureAsync()
+        {
+            const int maxAttempts = 50;
+            const int retryDelay = 100;
+            const int exposureDelay = 1500;
+
+            var webcamCapture = _webcamModel.InitCapture();
+
+            try
+            {
+                for (var i = 0; i < maxAttempts && webcamCapture.Value != null; ++i)
+                {
+                    using (var firstFrame = webcamCapture.Value.Capture(GraphicsBitmapLoader.Instance))
+                    {
+                        if (firstFrame != null)
+                            break;
+                    }
+
+                    await Task.Delay(retryDelay);
+                }
+
+                // First few frames are dark
+                await Task.Delay(exposureDelay);
+
                 return webcamCapture.Value?.Capture(GraphicsBitmapLoader.Instance);
             }
             finally

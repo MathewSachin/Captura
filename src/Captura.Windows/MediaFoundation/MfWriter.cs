@@ -14,7 +14,6 @@ namespace Captura.Windows.MediaFoundation
 {
     public class MfWriter : IVideoFileWriter
     {
-        readonly Device _device;
         const int BitRate = 8_000_000;
         readonly Guid _encodingFormat = VideoFormatGuids.H264;
         readonly Guid _encodedAudioFormat = AudioFormatGuids.Aac;
@@ -63,12 +62,6 @@ namespace Captura.Windows.MediaFoundation
 
         public MfWriter(VideoWriterArgs Args, Device Device)
         {
-            var inputFormat = Args.ImageProvider.DummyFrame is Texture2DFrame
-                ? VideoFormatGuids.NV12
-                : VideoFormatGuids.Rgb32;
-
-            _device = Device;
-
             _frameDuration = TenPower7 / Args.FrameRate;
 
             var attr = GetSinkWriterAttributes(Device);
@@ -94,7 +87,7 @@ namespace Captura.Windows.MediaFoundation
             using (var mediaTypeIn = new MediaType())
             {
                 mediaTypeIn.Set(MediaTypeAttributeKeys.MajorType, MediaTypeGuids.Video);
-                mediaTypeIn.Set(MediaTypeAttributeKeys.Subtype, inputFormat);
+                mediaTypeIn.Set(MediaTypeAttributeKeys.Subtype, VideoFormatGuids.Rgb32);
                 mediaTypeIn.Set(MediaTypeAttributeKeys.InterlaceMode, (int)VideoInterlaceMode.Progressive);
                 mediaTypeIn.Set(MediaTypeAttributeKeys.FrameSize, PackLong(w, h));
                 mediaTypeIn.Set(MediaTypeAttributeKeys.FrameRate, PackLong(Args.FrameRate, 1));
@@ -128,16 +121,16 @@ namespace Captura.Windows.MediaFoundation
 
             _copyTexture = new Texture2D(Device, new Texture2DDescription
             {
-                CpuAccessFlags = CpuAccessFlags.Read,
-                BindFlags = BindFlags.None,
+                CpuAccessFlags = CpuAccessFlags.None,
+                BindFlags = BindFlags.RenderTarget | BindFlags.ShaderResource,
                 Format = Format.B8G8R8A8_UNorm,
                 Width = w,
                 Height = h,
-                OptionFlags = ResourceOptionFlags.None,
+                OptionFlags = ResourceOptionFlags.Shared,
                 MipLevels = 1,
                 ArraySize = 1,
                 SampleDescription = { Count = 1, Quality = 0 },
-                Usage = ResourceUsage.Staging
+                Usage = ResourceUsage.Default
             });
 
             _sample = MediaFactory.CreateVideoSampleFromSurface(null);
@@ -199,13 +192,22 @@ namespace Captura.Windows.MediaFoundation
             }
         }
 
-        Texture2D _copyTexture;
+        // Same shared texture, seen from the encoder device and from the frame device
+        Texture2D _copyTexture, _sharedTexture;
         Sample _sample;
         MediaBuffer _mediaBuffer;
 
-        void Write(Texture2D Texture)
+        void Write(Texture2DFrame Frame)
         {
-            _device.ImmediateContext.CopyResource(Texture, _copyTexture);
+            if (_sharedTexture == null)
+            {
+                using var resource = _copyTexture.QueryInterface<SharpDX.DXGI.Resource>();
+                _sharedTexture = Frame.Device.OpenSharedResource<Texture2D>(resource.SharedHandle);
+            }
+
+            // Resources can't be used across devices, so go through the shared texture
+            Frame.Device.ImmediateContext.CopyResource(Frame.Texture, _sharedTexture);
+            Frame.Device.ImmediateContext.Flush();
 
             Write(_sample);
         }
@@ -228,6 +230,9 @@ namespace Captura.Windows.MediaFoundation
                 catch (SharpDXException e) when (e.HResult == noSamplesProcessedHResult) { }
 
                 _writer.Dispose();
+
+                _sharedTexture?.Dispose();
+                _sharedTexture = null;
 
                 _copyTexture.Dispose();
                 _copyTexture = null;
@@ -253,7 +258,7 @@ namespace Captura.Windows.MediaFoundation
             {
                 if (Image is Texture2DFrame frame)
                 {
-                    Write(frame.Texture);
+                    Write(frame);
                 }
                 else
                 {
